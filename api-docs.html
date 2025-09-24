@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Djarum Boostman API Documentation</title>
+    <script src="config.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            background-color: #f5f5f5;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 2rem;
+            border-radius: 10px;
+            margin-bottom: 2rem;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .section {
+            background: white;
+            border-radius: 10px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .section h2 {
+            color: #667eea;
+            margin-bottom: 1rem;
+            font-size: 1.8rem;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 0.5rem;
+        }
+
+        .section h3 {
+            color: #764ba2;
+            margin: 1.5rem 0 1rem 0;
+            font-size: 1.3rem;
+        }
+
+        .endpoint {
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            margin-bottom: 1.5rem;
+            overflow: hidden;
+        }
+
+        .endpoint-header {
+            background: #f8f9fa;
+            padding: 1rem;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .method {
+            display: inline-block;
+            padding: 0.3rem 0.8rem;
+            border-radius: 4px;
+            font-weight: bold;
+            margin-right: 1rem;
+            font-size: 0.9rem;
+        }
+
+        .method.get { background: #28a745; color: white; }
+        .method.post { background: #007bff; color: white; }
+        .method.put { background: #ffc107; color: black; }
+        .method.delete { background: #dc3545; color: white; }
+
+        .endpoint-url {
+            font-family: 'Courier New', monospace;
+            font-size: 1.1rem;
+            color: #495057;
+        }
+
+        .endpoint-body {
+            padding: 1rem;
+        }
+
+        .example-box {
+            background: #f8f9fa;
+            border: 1px solid #e9ecef;
+            border-radius: 6px;
+            padding: 1rem;
+            margin: 1rem 0;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9rem;
+            overflow-x: auto;
+        }
+
+        .example-box.request {
+            background: #e7f3ff;
+            border-color: #007bff;
+        }
+
+        .example-box.response {
+            background: #f0f9ff;
+            border-color: #28a745;
+        }
+
+        .test-section {
+            background: #fff3cd;
+            border: 1px solid #ffeaa7;
+            border-radius: 8px;
+            padding: 1.5rem;
+            margin-top: 2rem;
+        }
+
+        .test-button {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 0.8rem 1.5rem;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 1rem;
+            margin: 0.5rem 0.5rem 0.5rem 0;
+            transition: background 0.3s;
+        }
+
+        .test-button:hover {
+            background: #5a6fd8;
+        }
+
+        .test-output {
+            background: #2d3748;
+            color: #e2e8f0;
+            padding: 1rem;
+            border-radius: 6px;
+            margin-top: 1rem;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9rem;
+            max-height: 400px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+        }
+
+        .parameter {
+            background: #f1f3f4;
+            padding: 0.5rem;
+            margin: 0.5rem 0;
+            border-radius: 4px;
+            border-left: 4px solid #667eea;
+        }
+
+        .parameter strong {
+            color: #764ba2;
+        }
+
+        .toc {
+            background: #e8f4f8;
+            padding: 1.5rem;
+            border-radius: 8px;
+            margin-bottom: 2rem;
+        }
+
+        .toc h3 {
+            color: #2c5aa0;
+            margin-bottom: 1rem;
+        }
+
+        .toc ul {
+            list-style: none;
+            padding-left: 0;
+        }
+
+        .toc li {
+            margin: 0.5rem 0;
+        }
+
+        .toc a {
+            color: #2c5aa0;
+            text-decoration: none;
+            padding: 0.3rem 0.5rem;
+            border-radius: 4px;
+            transition: background 0.3s;
+        }
+
+        .toc a:hover {
+            background: rgba(44, 90, 160, 0.1);
+        }
+
+        .note {
+            background: #fff5f5;
+            border: 1px solid #fed7d7;
+            border-radius: 6px;
+            padding: 1rem;
+            margin: 1rem 0;
+            border-left: 4px solid #e53e3e;
+        }
+
+        .note strong {
+            color: #e53e3e;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎮 Djarum Boostman API</h1>
+            <p>Complete API Documentation & Interactive Testing</p>
+            <p>Server: <span id="serverStatus">Checking...</span></p>
+        </div>
+
+        <!-- Table of Contents -->
+        <div class="toc">
+            <h3>📋 Table of Contents</h3>
+            <ul>
+                <li><a href="#game-endpoints">🎮 Game Endpoints</a></li>
+                <li><a href="#leaderboard-endpoints">🏆 Leaderboard Endpoints</a></li>
+                <li><a href="#admin-endpoints">👨‍💼 Admin Endpoints</a></li>
+                <li><a href="#campaign-endpoints">📅 Campaign Management</a></li>
+                <li><a href="#testing">🧪 Interactive Testing</a></li>
+            </ul>
+        </div>
+
+        <!-- Game Endpoints -->
+        <div class="section" id="game-endpoints">
+            <h2>🎮 Game Endpoints</h2>
+            
+            <div class="endpoint">
+                <div class="endpoint-header">
+                    <span class="method post">POST</span>
+                    <span class="endpoint-url">/submit-data</span>
+                </div>
+                <div class="endpoint-body">
+                    <p><strong>Description:</strong> Submit player score and game session details.</p>
+                    
+                    <h4>Request Body:</h4>
+                    <div class="parameter">
+                        <strong>name</strong> (string): Player name<br>
+                        <strong>phone</strong> (string): Indonesian phone number<br>
+                        <strong>score</strong> (number): Game score (0-1,000,000)<br>
+                        <strong>playTimeSeconds</strong> (number): Play time in seconds (0-3600)<br>
+                        <strong>characterPicked</strong> (string, optional): Selected character<br>
+                        <strong>itemPicked</strong> (string, optional): Selected item
+                    </div>
+
+                    <h4>Example Request:</h4>
+                    <div class="example-box request">
+{
+  "name": "John Doe",
+  "phone": "081234567890",
+  "score": 85000,
+  "playTimeSeconds": 180,
+  "characterPicked": "Warrior",
+  "itemPicked": "Sword"
+}
+                    </div>
+
+                    <h4>Example Response:</h4>
+                    <div class="example-box response">
+{
+  "message": "Data submitted successfully.",
+  "playerId": "ABC123XYZ",
+  "activeCampaignId": "campaign-period-3"
+}
+                    </div>
+                </div>
+            </div>
+
+            <div class="endpoint">
+                <div class="endpoint-header">
+                    <span class="method get">GET</span>
+                    <span class="endpoint-url">/check-phone/:phone</span>
+                </div>
+                <div class="endpoint-body">
+                    <p><strong>Description:</strong> Check if a phone number is already registered.</p>
+                    
+                    <h4>URL Parameters:</h4>
+                    <div class="parameter">
+                        <strong>phone</strong> (string): Phone number to check
+                    </div>
+
+                    <h4>Example Response:</h4>
+                    <div class="example-box response">
+{
+  "exists": true,
+  "phone": "081234567890",
+  "banned": false
+}
+                    </div>
+                </div>
+            </div>
+
+            <div class="endpoint">
+                <div class="endpoint-header">
+                    <span class="method get">GET</span>
+                    <span class="endpoint-url">/health</span>
+                </div>
+                <div class="endpoint-body">
+                    <p><strong>Description:</strong> Health check endpoint.</p>
+                    
+                    <h4>Example Response:</h4>
+                    <div class="example-box response">
+{
+  "status": "healthy"
+}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Leaderboard Endpoints -->
+        <div class="section" id="leaderboard-endpoints">
+            <h2>🏆 Leaderboard Endpoints</h2>
+            
+            <div class="endpoint">
+                <div class="endpoint-header">
+                    <span class="method get">GET</span>
+                    <span class="endpoint-url">/leaderboard</span>
+                </div>
+                <div class="endpoint-body">
+                    <p><strong>Description:</strong> Get leaderboard with pagination and player context.</p>
+                    
+                    <h4>Query Parameters:</h4>
+                    <div class="parameter">
+                        <strong>limit</strong> (number, optional): Number of players (default: 10, max: 100)<br>
+                        <strong>offset</strong> (number, optional): Skip players (default: 0)<br>
+                        <strong>week</strong> (string, optional): Week key (e.g., "2025-W31")<br>
+                        <strong>playerId</strong> (string, optional): Show context around this player<br>
+                        <strong>contextMode</strong> (string, optional): "smart" for intelligent positioning
+                    </div>
+
+                    <h4>Example Response:</h4>
+                    <div class="example-box response">
+{
+  "leaderboard": [
+    {
+      "rank": 1,
+      "name": "John Doe",
+      "phone": "081234567890",
+      "score": 95000,
+      "playerId": "ABC123"
+    }
+  ],
+  "totalCount": 150,
+  "hasMore": true,
+  "source": "overall"
+}
+                    </div>
+                </div>
+            </div>
+
+            <div class="endpoint">
+                <div class="endpoint-header">
+                    <span class="method get">GET</span>
+                    <span class="endpoint-url">/weekly-report</span>
+                </div>
+                <div class="endpoint-body">
+                    <p><strong>Description:</strong> Get top 10 players for a specific week.</p>
+                    
+                    <h4>Query Parameters:</h4>
+                    <div class="parameter">
+                        <strong>week</strong> (string, optional): Week key (defaults to previous week)
+                    </div>
+
+                    <h4>Example Response:</h4>
+                    <div class="example-box response">
+{
+  "week": "2025-W30",
+  "report": [
+    {
+      "name": "Top Player",
+      "score": 99999,
+      "playerId": "TOP001"
+    }
+  ],
+  "source": "cache",
+  "generatedAt": "2025-08-02T10:00:00.000Z"
+}
+                    </div>
+                </div>
+            </div>
+
+            <div class="endpoint">
+                <div class="endpoint-header">
+                    <span class="method get">GET</span>
+                    <span class="endpoint-url">/player-rank/:playerId</span>
+                </div>
+                <div class="endpoint-body">
+                    <p><strong>Description:</strong> Get specific player's overall rank.</p>
+                    
+                    <h4>Example Response:</h4>
+                    <div class="example-box response">
+{
+  "playerId": "ABC123",
+  "name": "John Doe",
+  "bestScore": 95000,
+  "rank": 5
+}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Admin Endpoints -->
+        <div class="section" id="admin-endpoints">
+            <h2>👨‍💼 Admin Endpoints</h2>
+            
+            <div class="note">
+                <strong>Note:</strong> Admin endpoints are for dashboard and administrative purposes.
+            </div>
+
+            <div class="endpoint">
+                <div class="endpoint-header">
+                    <span class="method get">GET</span>
+                    <span class="endpoint-url">/admin/players</span>
+                </div>
+                <div class="endpoint-body">
+                    <p><strong>Description:</strong> Get all players with their status.</p>
+                    
+                    <h4>Example Response:</h4>
+                    <div class="example-box response">
+[
+  {
+    "playerId": "ABC123",
+    "name": "John Doe",
+    "phone": "081234567890",
+    "bestOverallScore": 95000,
+    "gameplayCount": 5,
+    "banned": false,
+    "isWinner": true
+  }
+]
+                    </div>
+                </div>
+            </div>
+
+            <div class="endpoint">
+                <div class="endpoint-header">
+                    <span class="method post">POST</span>
+                    <span class="endpoint-url">/admin/ban-player</span>
+                </div>
+                <div class="endpoint-body">
+                    <p><strong>Description:</strong> Ban a player from the game.</p>
+                    
+                    <h4>Request Body:</h4>
+                    <div class="parameter">
+                        <strong>playerId</strong> (string): Player ID to ban<br>
+                        <strong>reason</strong> (string): Reason for banning
+                    </div>
+
+                    <h4>Example Request:</h4>
+                    <div class="example-box request">
+{
+  "playerId": "BADPLAYER123",
+  "reason": "Cheating detected"
+}
+                    </div>
+                </div>
+            </div>
+
+            <div class="endpoint">
+                <div class="endpoint-header">
+                    <span class="method post">POST</span>
+                    <span class="endpoint-url">/admin/declare-winner</span>
+                </div>
+                <div class="endpoint-body">
+                    <p><strong>Description:</strong> Manually declare a player as winner for a specific campaign.</p>
+                    
+                    <h4>Request Body:</h4>
+                    <div class="parameter">
+                        <strong>playerId</strong> (string): Player ID to declare as winner<br>
+                        <strong>campaignId</strong> (string): Campaign period ID
+                    </div>
+
+                    <h4>Example Request:</h4>
+                    <div class="example-box request">
+{
+  "playerId": "TOPPLAYER123",
+  "campaignId": "period-1"
+}
+                    </div>
+
+                    <h4>Example Response:</h4>
+                    <div class="example-box response">
+{
+  "message": "Winner declared successfully",
+  "playerId": "TOPPLAYER123",
+  "playerName": "John Doe",
+  "rank": 1,
+  "prize": "1st Place Prize",
+  "campaignId": "period-1"
+}
+                    </div>
+                </div>
+            </div>
+
+            <div class="endpoint">
+                <div class="endpoint-header">
+                    <span class="method get">GET</span>
+                    <span class="endpoint-url">/admin/winners</span>
+                </div>
+                <div class="endpoint-body">
+                    <p><strong>Description:</strong> Get all declared winners.</p>
+                    
+                    <h4>Query Parameters:</h4>
+                    <div class="parameter">
+                        <strong>period</strong> (string, optional): Filter by specific period
+                    </div>
+
+                    <h4>Example Response:</h4>
+                    <div class="example-box response">
+[
+  {
+    "playerId": "WINNER1",
+    "name": "John Doe",
+    "phone": "081234567890",
+    "score": 95000,
+    "rank": 1,
+    "period": "period-1",
+    "prize": "1st Place Prize",
+    "declaredAt": "2025-08-02T10:00:00.000Z"
+  }
+]
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Campaign Management -->
+        <div class="section" id="campaign-endpoints">
+            <h2>📅 Campaign Management</h2>
+            
+            <div class="endpoint">
+                <div class="endpoint-header">
+                    <span class="method get">GET</span>
+                    <span class="endpoint-url">/admin/campaigns</span>
+                </div>
+                <div class="endpoint-body">
+                    <p><strong>Description:</strong> Get all campaign periods with their status.</p>
+                    
+                    <h4>Example Response:</h4>
+                    <div class="example-box response">
+[
+  {
+    "id": "period-1",
+    "name": "March 2025 Campaign",
+    "startDate": "2025-03-01T00:00:00.000Z",
+    "endDate": "2025-03-31T23:59:59.000Z",
+    "status": "completed",
+    "winners": [],
+    "top10": []
+  }
+]
+                    </div>
+                </div>
+            </div>
+
+            <div class="endpoint">
+                <div class="endpoint-header">
+                    <span class="method get">GET</span>
+                    <span class="endpoint-url">/admin/campaigns/:id/leaderboard</span>
+                </div>
+                <div class="endpoint-body">
+                    <p><strong>Description:</strong> Get detailed leaderboard for a specific campaign.</p>
+                    
+                    <h4>Example Response:</h4>
+                    <div class="example-box response">
+{
+  "campaign": {
+    "id": "period-1",
+    "name": "March 2025 Campaign",
+    "status": "active"
+  },
+  "leaderboard": [
+    {
+      "rank": 1,
+      "playerId": "TOP1",
+      "name": "John Doe",
+      "phone": "081234567890",
+      "score": 95000,
+      "status": "WINNER",
+      "isWinner": true,
+      "isBanned": false
+    }
+  ],
+  "totalPlayers": 50,
+  "winnersCount": 3
+}
+                    </div>
+                </div>
+            </div>
+
+            <div class="endpoint">
+                <div class="endpoint-header">
+                    <span class="method get">GET</span>
+                    <span class="endpoint-url">/api/campaigns/public</span>
+                </div>
+                <div class="endpoint-body">
+                    <p><strong>Description:</strong> Public API for game clients to get campaign status.</p>
+                    
+                    <h4>Example Response:</h4>
+                    <div class="example-box response">
+{
+  "activeCampaign": {
+    "id": "period-3",
+    "name": "August 2025 Campaign",
+    "startDate": "2025-08-01T00:00:00.000Z",
+    "endDate": "2025-08-31T23:59:59.000Z",
+    "status": "active"
+  },
+  "upcomingCampaigns": []
+}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Interactive Testing -->
+        <div class="test-section" id="testing">
+            <h2>🧪 Interactive API Testing</h2>
+            <p>Test the API endpoints directly from this page:</p>
+            
+            <div style="margin: 1rem 0;">
+                <button class="test-button" onclick="testHealth()">Test Health Check</button>
+                <button class="test-button" onclick="testLeaderboard()">Test Leaderboard</button>
+                <button class="test-button" onclick="testCampaigns()">Test Campaigns</button>
+                <button class="test-button" onclick="testWinners()">Test Winners</button>
+                <button class="test-button" onclick="testGameSummary()">Test Game Summary</button>
+            </div>
+
+            <div id="testOutput" class="test-output" style="display: none;">
+                Test results will appear here...
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = window.APP_CONFIG.API_BASE_URL;
+
+        // Check server status on load
+        async function checkServerStatus() {
+            try {
+                const response = await fetch(`${API_BASE}/health`);
+                if (response.ok) {
+                    document.getElementById('serverStatus').textContent = '✅ Online';
+                    document.getElementById('serverStatus').style.color = '#28a745';
+                } else {
+                    throw new Error('Server responded with error');
+                }
+            } catch (error) {
+                document.getElementById('serverStatus').textContent = '❌ Offline';
+                document.getElementById('serverStatus').style.color = '#dc3545';
+            }
+        }
+
+        function showOutput(content) {
+            const output = document.getElementById('testOutput');
+            output.style.display = 'block';
+            output.textContent = content;
+        }
+
+        async function testHealth() {
+            try {
+                showOutput('Testing health endpoint...');
+                const response = await fetch(`${API_BASE}/health`);
+                const data = await response.json();
+                showOutput(`Health Check Result:\nStatus: ${response.status}\nResponse: ${JSON.stringify(data, null, 2)}`);
+            } catch (error) {
+                showOutput(`Health Check Error: ${error.message}`);
+            }
+        }
+
+        async function testLeaderboard() {
+            try {
+                showOutput('Testing leaderboard endpoint...');
+                const response = await fetch(`${API_BASE}/leaderboard?limit=5`);
+                const data = await response.json();
+                showOutput(`Leaderboard Result:\nStatus: ${response.status}\nTotal Players: ${data.totalCount}\nTop 5 Players:\n${JSON.stringify(data.leaderboard, null, 2)}`);
+            } catch (error) {
+                showOutput(`Leaderboard Error: ${error.message}`);
+            }
+        }
+
+        async function testCampaigns() {
+            try {
+                showOutput('Testing campaigns endpoint...');
+                const response = await fetch(`${API_BASE}/admin/campaigns`);
+                const data = await response.json();
+                showOutput(`Campaigns Result:\nStatus: ${response.status}\nTotal Campaigns: ${data.length}\nCampaigns:\n${JSON.stringify(data, null, 2)}`);
+            } catch (error) {
+                showOutput(`Campaigns Error: ${error.message}`);
+            }
+        }
+
+        async function testWinners() {
+            try {
+                showOutput('Testing winners endpoint...');
+                const response = await fetch(`${API_BASE}/admin/winners`);
+                const data = await response.json();
+                showOutput(`Winners Result:\nStatus: ${response.status}\nTotal Winners: ${data.length}\nWinners:\n${JSON.stringify(data, null, 2)}`);
+            } catch (error) {
+                showOutput(`Winners Error: ${error.message}`);
+            }
+        }
+
+        async function testGameSummary() {
+            try {
+                showOutput('Testing game summary endpoint...');
+                const response = await fetch(`${API_BASE}/game-summary`);
+                const data = await response.json();
+                showOutput(`Game Summary Result:\nStatus: ${response.status}\nTotal Players: ${data.totalUniquePlayers}\nReturn Rate: ${data.returnRate}\nSummary:\n${JSON.stringify(data, null, 2)}`);
+            } catch (error) {
+                showOutput(`Game Summary Error: ${error.message}`);
+            }
+        }
+
+        // Check server status when page loads
+        window.addEventListener('load', checkServerStatus);
+    </script>
+</body>
+</html>

@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Login</title>
+  <!-- Inline favicon to avoid 404 on /favicon.ico in production -->
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%231c3d5a'/%3E%3Cpath d='M18 42l14-26 14 26-14-8-14 8z' fill='%23fff'/%3E%3C/svg%3E"/>
+  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+  <script src="firebase-client-config.js"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; background: #f0f2f5; margin:0; display:flex; align-items:center; justify-content:center; min-height:100vh; }
+    .card { background:#fff; padding:28px; border-radius:10px; width:100%; max-width:380px; box-shadow:0 8px 24px rgba(0,0,0,0.08); }
+    h1 { margin: 0 0 16px; font-size: 20px; color:#1c3d5a; text-align:center; }
+    label { display:block; margin:12px 0 6px; color:#333; font-weight:600; }
+    input { width:100%; padding:10px 12px; border:1px solid #cfd4da; border-radius:8px; font-size:14px; }
+    .hint { font-size:12px; color:#6c757d; margin-top:6px; }
+    button { width:100%; margin-top:16px; padding:10px 12px; border:none; border-radius:8px; background:#007bff; color:#fff; font-weight:600; cursor:pointer; }
+    button:disabled { opacity:.6; cursor:not-allowed; }
+    .error { color:#dc3545; margin-top:12px; text-align:center; font-size:13px; }
+    .footer { text-align:center; margin-top:14px; font-size:12px; color:#6c757d; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Admin Login</h1>
+    <label for="email">Email</label>
+    <input id="email" type="text" placeholder="admin or email" autocomplete="username" />
+    <label for="password">Password</label>
+    <input id="password" type="password" placeholder="Password" autocomplete="current-password" />
+    <button id="loginBtn">Sign In</button>
+    <div id="error" class="error"></div>
+    <div class="footer">Powered by Firebase Authentication</div>
+  </div>
+
+  <script>
+    const errEl = document.getElementById('error');
+
+    function showError(msg) {
+      errEl.textContent = msg;
+    }
+
+    // Basic diagnostics for common deployment issues
+    (function diagnoseFirebaseConfig(){
+      if (!window.FIREBASE_CONFIG || typeof window.FIREBASE_CONFIG !== 'object') {
+        showError('Missing Firebase web config. Ensure firebase-client-config.js is deployed and sets window.FIREBASE_CONFIG.');
+        return;
+      }
+      const cfg = window.FIREBASE_CONFIG;
+      if (!cfg.apiKey || !cfg.projectId) {
+        showError('Invalid Firebase config object. apiKey and projectId are required.');
+        return;
+      }
+      try {
+        if (firebase && (!firebase.apps || firebase.apps.length === 0)) {
+          firebase.initializeApp(cfg);
+        }
+      } catch (e) {
+        console.warn('Firebase init warning:', e);
+      }
+    })();
+
+    // Catch invalid API key errors early and show a helpful message
+    window.addEventListener('unhandledrejection', function (ev) {
+      const msg = (ev && ev.reason && ev.reason.message) ? ev.reason.message : '';
+      if (typeof msg === 'string' && msg.toLowerCase().includes('api key is invalid')) {
+        showError('Firebase API key is invalid or restricted for this domain. Add your domain to Firebase Auth Authorized Domains and allow this referrer in Google Cloud API key settings.');
+      }
+    });
+
+    const auth = firebase.auth();
+
+    document.getElementById('loginBtn').addEventListener('click', async () => {
+      const emailInput = document.getElementById('email').value.trim();
+      const pass = document.getElementById('password').value;
+      errEl.textContent = '';
+      const btn = document.getElementById('loginBtn');
+      btn.disabled = true; btn.textContent = 'Signing in...';
+      try {
+        let email = emailInput;
+        if (email.toLowerCase() === 'admin') {
+          email = 'admin@djarum.local';
+        }
+        await auth.signInWithEmailAndPassword(email, pass);
+        // Confirm admin claim
+        const user = auth.currentUser;
+        const tokenResult = await user.getIdTokenResult(true);
+        if (!tokenResult.claims || tokenResult.claims.admin !== true) {
+          throw new Error('This account is not an admin.');
+        }
+        window.location.href = '/dashboard';
+      } catch (e) {
+        // More actionable error hints
+        const m = (e && e.message) ? e.message : 'Login failed';
+        if (m.toLowerCase().includes('api key') || m.toLowerCase().includes('invalid api key')) {
+          showError('Firebase API key invalid/restricted. Ensure your domain is allowed for this key.');
+        } else if (m.includes('network') || m.includes('Failed to fetch')) {
+          showError('Network error. Ensure the server and internet connection are available.');
+        } else {
+          showError(m);
+        }
+      } finally {
+        btn.disabled = false; btn.textContent = 'Sign In';
+      }
+    });
+
+    // Auto-redirect if already signed-in and admin
+    auth.onAuthStateChanged(async (user) => {
+      if (user) {
+        try {
+          const tokenResult = await user.getIdTokenResult();
+          if (tokenResult.claims && tokenResult.claims.admin === true) {
+            window.location.href = '/dashboard';
+          }
+        } catch {}
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,1408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Boostman Marketing Dashboard</title>
+    <!-- Inline favicon to avoid 404 on /favicon.ico in production -->
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%231c3d5a'/%3E%3Cpath d='M18 42l14-26 14 26-14-8-14 8z' fill='%23fff'/%3E%3C/svg%3E"/>
+
+    <!-- Dependencies -->
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/moment.js/2.29.4/moment.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.7/js/jquery.dataTables.min.js"></script>
+    <link rel="stylesheet" href="https://cdn.datatables.net/1.13.7/css/jquery.dataTables.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="config.js"></script>
+    <!-- Firebase client SDKs -->
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+    <script src="firebase-client-config.js"></script>
+    <script src="auth-client.js"></script>
+
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; margin: 0; padding: 20px; background-color: #f0f2f5; color: #333; }
+        .main-container { max-width: 1200px; margin: auto; }
+        h1, h2, h3 { text-align: center; color: #1c3d5a; }
+        .admin-panel { background-color: #fff; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); margin-bottom: 20px; }
+        
+        /* New Styles for Campaign Summary */
+        #campaignSummaryPanel { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .campaign-period-card { border: 1px solid #dee2e6; border-radius: 8px; padding: 15px; background-color: #f8f9fa; position: relative; }
+        .campaign-period-card h3 { text-align: left; margin-top: 0; font-size: 1.2em; border-bottom: 1px solid #e9ecef; padding-bottom: 10px; }
+        .campaign-leaderboard { list-style-type: none; padding-left: 0; }
+        .campaign-leaderboard li { display: flex; justify-content: space-between; padding: 8px 5px; border-bottom: 1px solid #e9ecef; }
+        .campaign-leaderboard li:last-child { border-bottom: none; }
+        .campaign-leaderboard .player-rank { font-weight: bold; margin-right: 10px; }
+        .campaign-leaderboard .player-name { flex-grow: 1; }
+        .campaign-leaderboard .player-score { font-weight: bold; color: #007bff; }
+        .status-info { font-size: 1em; color: #495057; }
+        .status-info strong { color: #1c3d5a; }
+        .view-details-btn { position: absolute; top: 15px; right: 15px; background: #007bff; color: white; border: none; padding: 5px 10px; border-radius: 4px; cursor: pointer; font-size: 0.8em; }
+        .view-details-btn:hover { background: #0056b3; }
+        .view-details-btn:disabled { background: #6c757d; cursor: not-allowed; }
+        
+        /* Edit button styles */
+        .edit-btn { position: absolute; top: 15px; right: 100px; background: #ffc107; color: #000; border: none; padding: 5px 10px; border-radius: 4px; cursor: pointer; font-size: 0.8em; }
+        .edit-btn:hover { background: #e0a800; }
+        .edit-btn:disabled { background: #6c757d; cursor: not-allowed; color: white; }
+        
+        /* Process Winners button styles */
+        .process-btn { position: absolute; top: 45px; right: 15px; background: #28a745; color: white; border: none; padding: 5px 10px; border-radius: 4px; cursor: pointer; font-size: 0.8em; }
+        .process-btn:hover { background: #218838; }
+        .process-btn:disabled { background: #6c757d; cursor: not-allowed; }
+        
+        /* Responsive design for campaign cards */
+        @media (max-width: 768px) {
+            #campaignSummaryPanel { grid-template-columns: 1fr; }
+        }
+
+        /* Winners Summary Styles */
+        #winnersSummaryPanel { display: grid; grid-template-columns: repeat(auto-fit, minmax(350px, 1fr)); gap: 20px; margin-top: 20px; }
+        .winners-period-card { border: 1px solid #28a745; border-radius: 8px; padding: 20px; background-color: #f8fff9; position: relative; }
+        .winners-period-card h4 { color: #155724; margin-top: 0; font-size: 1.1em; border-bottom: 2px solid #28a745; padding-bottom: 8px; display: flex; align-items: center; }
+        .winners-period-card h4::before { content: "🏆"; margin-right: 8px; }
+        .winners-list { list-style-type: none; padding-left: 0; margin: 15px 0; }
+        .winners-list li { display: flex; justify-content: space-between; align-items: center; padding: 10px; background-color: #d4edda; border-radius: 5px; margin-bottom: 8px; border-left: 4px solid #28a745; }
+        .winners-list li:last-child { margin-bottom: 0; }
+        .winner-info { flex-grow: 1; }
+        .winner-name { font-weight: bold; color: #155724; }
+        .winner-details { font-size: 0.9em; color: #6c757d; margin-top: 2px; }
+        .winner-score { font-weight: bold; color: #28a745; font-size: 1.1em; }
+        .no-winners { color: #6c757d; font-style: italic; text-align: center; padding: 20px; }
+
+        /* Tab Styles for Campaign Leaderboards */
+        .campaign-tabs { margin-top: 20px; }
+        .tab-navigation { display: flex; flex-wrap: wrap; border-bottom: 2px solid #dee2e6; margin-bottom: 20px; }
+        .tab-button { background: none; border: none; padding: 12px 20px; cursor: pointer; font-size: 1em; border-bottom: 3px solid transparent; transition: all 0.3s; margin-right: 5px; }
+        .tab-button:hover { background-color: #f8f9fa; }
+        .tab-button.active { color: #007bff; border-bottom-color: #007bff; background-color: #f8f9fa; font-weight: bold; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        .campaign-info { background-color: #f8f9fa; padding: 15px; border-radius: 8px; margin-bottom: 15px; }
+        .campaign-info h4 { margin: 0 0 10px 0; color: #1c3d5a; }
+        .campaign-info p { margin: 5px 0; color: #495057; }
+
+        /* DataTable Customization */
+        .dataTables_wrapper { margin-top: 20px; }
+        .dataTables_length, .dataTables_filter { margin-bottom: 20px; }
+        .dataTables_info, .dataTables_paginate { margin-top: 20px; }
+        table.campaign-datatable { width: 100% !important; }
+        .campaign-datatable th { background-color: #007bff !important; color: white !important; font-weight: bold; }
+        .campaign-datatable td { vertical-align: middle; }
+
+        /* Modal DataTable specific styles */
+        #modalLeaderboardTable { width: 100% !important; }
+        #modalLeaderboardTable th { background-color: #007bff !important; color: white !important; font-weight: bold; }
+        #modalLeaderboardTable td { vertical-align: middle; padding: 8px; }
+        #modalLeaderboardTable_wrapper { margin-top: 15px; }
+        #modalLeaderboardTable_wrapper .dataTables_length select { margin: 0 5px; }
+        #modalLeaderboardTable_wrapper .dataTables_filter input { margin-left: 5px; }
+        
+        /* Ensure modal content doesn't overflow */
+        .modal-content { max-height: 90vh; overflow-y: auto; }
+        #modalLeaderboardContent { max-height: 60vh; overflow-y: auto; }
+
+        /* Other styles (charts, modals, etc. - simplified) */
+        .main-content-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px; }
+        .charts-grid { display: flex; flex-wrap: wrap; gap: 20px; justify-content: center; }
+        .chart-container { background-color: #fff; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); width: 100%; max-width: 350px; }
+        
+        /* Responsive layout for smaller screens */
+        @media (max-width: 768px) {
+            .main-content-grid { grid-template-columns: 1fr; }
+        }
+        .modal { display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.5); }
+        .modal-content { background-color: #fefefe; margin: 5% auto; padding: 20px; border-radius: 8px; width: 90%; max-width: 1000px; max-height: 90vh; overflow-y: auto; }
+        .close { color: #aaa; float: right; font-size: 28px; font-weight: bold; cursor: pointer; }
+        .close:hover { color: black; }
+        
+        /* Edit Modal Styles */
+        .edit-modal-content { background-color: #fefefe; margin: 10% auto; padding: 20px; border: 1px solid #888; width: 80%; max-width: 500px; border-radius: 8px; }
+        .close-button { color: #aaa; float: right; font-size: 28px; font-weight: bold; cursor: pointer; }
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; margin-bottom: 5px; font-weight: bold; }
+        .form-group input { width: 100%; padding: 8px; border-radius: 4px; border: 1px solid #ccc; box-sizing: border-box; }
+        .btn-save { background-color: #28a745; color: white; padding: 10px 20px; border: none; border-radius: 4px; cursor: pointer; }
+        .btn-save:hover { background-color: #218838; }
+        
+        /* Leaderboard Modal Styles */
+        .leaderboard-table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+        .leaderboard-table th, .leaderboard-table td { padding: 10px; text-align: left; border-bottom: 1px solid #ddd; }
+        .leaderboard-table th { background-color: #f8f9fa; font-weight: bold; }
+        .player-status { padding: 3px 8px; border-radius: 12px; font-size: 0.8em; font-weight: bold; text-transform: uppercase; }
+        .status-winner { background-color: #d4edda; color: #155724; }
+        .status-banned { background-color: #f8d7da; color: #721c24; }
+        .status-active { background-color: #d1ecf1; color: #0c5460; }
+        
+        /* Action Buttons Styles */
+        .action-btn { padding: 4px 8px; margin: 0 2px; border: none; border-radius: 4px; font-size: 0.75em; cursor: pointer; font-weight: bold; text-transform: uppercase; }
+        .ban-btn { background-color: #dc3545; color: white; }
+        .ban-btn:hover { background-color: #c82333; }
+        .ban-btn:disabled { background-color: #6c757d; cursor: not-allowed; }
+        .winner-btn { background-color: #ffc107; color: #000; }
+        .winner-btn:hover { background-color: #e0a800; }
+        .winner-btn:disabled { background-color: #6c757d; cursor: not-allowed; color: white; }
+        .unban-btn { background-color: #28a745; color: white; }
+        .unban-btn:hover { background-color: #218838; }
+        .action-buttons { white-space: nowrap; }
+    </style>
+</head>
+<body>
+    <div style="position:fixed;top:10px;right:10px;z-index:10">
+        <button class="action-btn" onclick="AuthClient.logout()">Sign out</button>
+    </div>
+    <div class="main-container">
+        <h1>Boostman Marketing Dashboard</h1>
+        
+        <!-- Main Content Grid: Charts and Campaign Summary side by side -->
+        <div class="main-content-grid">
+            <!-- Left Side: Charts -->
+            <div class="admin-panel charts-grid">
+                <div class="chart-container"><h3>Most Picked Characters</h3><canvas id="characterChart"></canvas></div>
+                <div class="chart-container"><h3>Most Picked Items</h3><canvas id="itemChart"></canvas></div>
+                <div class="chart-container"><h3>Ad Performance (Clicks)</h3><canvas id="adChart"></canvas></div>
+            </div>
+            
+            <!-- Right Side: Campaign Summary -->
+            <div class="admin-panel">
+                <h2>Campaign Periods & Reports</h2>
+                <p style="text-align: center; color: #6c757d;">Summary of all campaign periods. Completed periods show the Top 5 players.</p>
+                <div id="campaignSummaryPanel">
+                    <!-- Campaign reports will be dynamically rendered here by JavaScript -->
+                </div>
+            </div>
+        </div>
+        
+        <!-- Campaign Leaderboard Tabs (Full Width Below) -->
+        <div class="admin-panel">
+            <div class="campaign-tabs" id="campaignTabsContainer" style="display: none;">
+                <h3>Detailed Campaign Leaderboards</h3>
+                <div class="tab-navigation" id="tabNavigation">
+                    <!-- Tab buttons will be generated here -->
+                </div>
+                <div id="tabContents">
+                    <!-- Tab contents will be generated here -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Winners Summary Section -->
+        <div class="admin-panel">
+            <h2>🏆 Campaign Winners Summary</h2>
+            <p style="text-align: center; color: #6c757d;">All declared winners from completed campaign periods</p>
+            <div id="winnersSummaryPanel">
+                <!-- Winners will be dynamically rendered here by JavaScript -->
+            </div>
+        </div>
+
+        <!-- Banned Players & Other Panels -->
+        <div class="admin-panel">
+            <h2>Banned Players</h2>
+            <table id="bannedTable" class="display" style="width:100%">
+                <thead><tr><th>Name</th><th>Phone</th><th>Reason</th><th>Actions</th></tr></thead>
+                <tbody></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Leaderboard Detail Modal -->
+    <div id="leaderboardModal" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <h2 id="modalCampaignTitle">Campaign Leaderboard</h2>
+            <div id="modalCampaignInfo"></div>
+            <div id="modalLeaderboardContent">
+                <!-- Detailed leaderboard will be loaded here -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Campaign Modal -->
+    <div id="editModal" class="modal">
+        <div class="edit-modal-content">
+            <span class="close-button">&times;</span>
+            <h2>Edit Campaign</h2>
+            <form id="editForm">
+                <input type="hidden" id="editCampaignId">
+                <div class="form-group">
+                    <label for="editName">Campaign Name</label>
+                    <input type="text" id="editName" required>
+                </div>
+                <div class="form-group">
+                    <label for="editStartDate">Start Date & Time</label>
+                    <input type="datetime-local" id="editStartDate" required>
+                </div>
+                <div class="form-group">
+                    <label for="editEndDate">End Date & Time</label>
+                    <input type="datetime-local" id="editEndDate" required>
+                </div>
+                <button type="submit" class="btn-save">Save Changes</button>
+            </form>
+        </div>
+    </div>
+    
+    <script>
+        // --- Global Configuration ---
+        const backendUrl = window.APP_CONFIG.API_BASE_URL;
+        let allCampaignsData = [];
+        let campaignDataTables = {}; // Store DataTable instances
+
+        $(document).ready(async function() {
+            try { await AuthClient.requireAuth(); } catch { return; }
+            // --- Main Execution ---
+            fetchGameSummary();
+            fetchAdReport();
+            fetchAndRenderCampaigns();
+            initializeBannedPlayersTable();
+            
+            // Modal close functionality
+            $('.close').click(function() {
+                // Destroy modal DataTable if it exists
+                if (modalDataTable) {
+                    modalDataTable.destroy();
+                    modalDataTable = null;
+                }
+                $('.modal').hide();
+            });
+            
+            $('.close-button').click(function() {
+                // Destroy modal DataTable if it exists
+                if (modalDataTable) {
+                    modalDataTable.destroy();
+                    modalDataTable = null;
+                }
+                $('.modal').hide();
+            });
+            
+            $(window).click(function(event) {
+                if (event.target.classList.contains('modal')) {
+                    // Destroy modal DataTable if it exists
+                    if (modalDataTable) {
+                        modalDataTable.destroy();
+                        modalDataTable = null;
+                    }
+                    $('.modal').hide();
+                }
+            });
+        });
+
+        // --- NEW: Main function to fetch and render the campaign summary ---
+        async function fetchAndRenderCampaigns() {
+            try {
+                console.log('Fetching campaigns from:', `${backendUrl}/admin/campaigns`);
+                const response = await AuthClient.authFetch(`${backendUrl}/admin/campaigns`);
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+                
+                allCampaignsData = await response.json();
+                console.log('Campaigns data received:', allCampaignsData);
+                
+                const summaryPanel = $('#campaignSummaryPanel');
+                summaryPanel.empty(); // Clear previous content
+
+                if (!allCampaignsData || allCampaignsData.length === 0) {
+                    summaryPanel.html('<p style="color: #6c757d; text-align: center;">No campaign data available yet.</p>');
+                    return;
+                }
+
+                allCampaignsData.forEach(campaign => {
+                    let cardHtml = `<div class="campaign-period-card">
+                        <button class="view-details-btn" onclick="showCampaignDetails('${campaign.id}', '${campaign.name || 'Unnamed Campaign'}')">View Details</button>`;
+                    
+                    // Add Edit button (show for all statuses except completed)
+                    if (campaign.status !== 'completed') {
+                        cardHtml += `<button class="edit-btn" onclick="editCampaign('${campaign.id}', '${campaign.name || 'Unnamed Campaign'}', '${campaign.startDate || ''}', '${campaign.endDate || ''}')">Edit</button>`;
+                    }
+                    
+                    // Add Process Winners button (show only for ended campaigns)
+                    if (campaign.status === 'ended') {
+                        cardHtml += `<button class="process-btn" onclick="processWinners('${campaign.id}')">Process Winners</button>`;
+                    }
+                    
+                    cardHtml += `<h3>${campaign.name || 'Unnamed Campaign'}</h3>`;
+
+                    // Check status and render content accordingly
+                    if (campaign.status === 'completed') {
+                        // Use top5, but fallback to top10 for already-processed campaigns
+                        const topPlayers = campaign.top5 || campaign.top10 || [];
+                        if (topPlayers.length > 0) {
+                            cardHtml += `<ol class="campaign-leaderboard">`;
+                            topPlayers.slice(0, 5).forEach(player => { // Ensure only 5 are shown
+                                cardHtml += `<li>
+                                    <span class="player-rank">${player.rank || '?'}.</span>
+                                    <span class="player-name">${player.name || 'Unknown Player'}</span>
+                                    <span class="player-score">${(player.score || 0).toLocaleString()}</span>
+                                </li>`;
+                            });
+                            cardHtml += `</ol>`;
+                        } else {
+                            cardHtml += `<p class="status-info">This campaign has ended, but no scores were recorded.</p>`;
+                        }
+                    } else if (campaign.status === 'pending') {
+                        if (campaign.startDate) {
+                            cardHtml += `<p class="status-info">Status: <strong>Pending</strong><br>Starts ${moment(campaign.startDate).fromNow()}.</p>`;
+                        } else {
+                            cardHtml += `<p class="status-info">Status: <strong>Pending</strong><br>Dates not set yet.</p>`;
+                        }
+                    } else if (campaign.status === 'active') {
+                        if (campaign.endDate) {
+                            cardHtml += `<p class="status-info">Status: <strong>Active!</strong><br>Ends ${moment(campaign.endDate).fromNow()}.</p>`;
+                        } else {
+                            cardHtml += `<p class="status-info">Status: <strong>Active!</strong><br>End date not set.</p>`;
+                        }
+                    } else if (campaign.status === 'ended') {
+                        cardHtml += `<p class="status-info">Status: <strong>Awaiting Processing</strong><br>This campaign has ended. An admin needs to process the winners.</p>`;
+                    } else {
+                        cardHtml += `<p class="status-info">Status: <strong>${campaign.status || 'Unknown'}</strong></p>`;
+                    }
+
+                    cardHtml += `</div>`;
+                    summaryPanel.append(cardHtml);
+                });
+
+                // Create detailed leaderboard tabs (always create at least the global tab)
+                await createCampaignTabs();
+
+                // Render winners summary
+                await renderWinnersSummary();
+
+            } catch (error) {
+                console.error('Campaign Render Error:', error);
+                const errorMessage = error.message.includes('Failed to fetch') 
+                    ? 'Cannot connect to server. Please ensure the server is running on port 3000.'
+                    : `Error: ${error.message}`;
+                $('#campaignSummaryPanel').html(`<p style="color: red; text-align: center;">${errorMessage}</p>`);
+                
+                // Still try to create global leaderboard tab even if campaigns fail
+                try {
+                    await createCampaignTabs();
+                } catch (tabError) {
+                    console.error('Error creating tabs:', tabError);
+                }
+            }
+        }
+
+        // --- Campaign Tabs with DataTables ---
+        async function createCampaignTabs() {
+            const tabNavigation = $('#tabNavigation');
+            const tabContents = $('#tabContents');
+            
+            // Clear existing tabs
+            tabNavigation.empty();
+            tabContents.empty();
+
+            // Create "All Testers" tab first (always show this)
+            let firstTab = true;
+            const allTestersTabId = 'tab-all-testers';
+            const allTestersTableId = 'table-all-testers';
+            
+            // Create "All Testers" tab button
+            const allTestersButton = $(`
+                <button class="tab-button ${firstTab ? 'active' : ''}" 
+                        onclick="switchTab('${allTestersTabId}', this)"
+                        data-campaign-id="all-testers">
+                    🌟 All Testers (Global)
+                </button>
+            `);
+            tabNavigation.append(allTestersButton);
+
+            // Create "All Testers" tab content
+            const allTestersContent = $(`
+                <div id="${allTestersTabId}" class="tab-content ${firstTab ? 'active' : ''}">
+                    <div class="campaign-info">
+                        <h4>🌟 All Testers - Global Leaderboard</h4>
+                        <p><strong>Description:</strong> Best scores from all players across all campaigns and testing periods</p>
+                        <p><strong>Period:</strong> All time (includes campaign and non-campaign plays)</p>
+                    </div>
+                    <table id="${allTestersTableId}" class="display campaign-datatable" style="width:100%">
+                        <thead>
+                            <tr>
+                                <th>Rank</th>
+                                <th>Player Name</th>
+                                <th>Phone Number</th>
+                                <th>Best Score</th>
+                                <th>Status</th>
+                                <th>Source Campaign</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- Data will be loaded here -->
+                        </tbody>
+                    </table>
+                </div>
+            `);
+            tabContents.append(allTestersContent);
+
+            // Load global leaderboard data
+            await loadGlobalLeaderboard(allTestersTableId);
+            firstTab = false;
+
+            // Create tabs for each campaign (if any exist)
+            if (allCampaignsData && allCampaignsData.length > 0) {
+                for (const campaign of allCampaignsData) {
+                    const tabId = `tab-${campaign.id}`;
+                    const tableId = `table-${campaign.id}`;
+                    
+                    // Create tab button
+                    const tabButton = $(`
+                        <button class="tab-button ${firstTab ? 'active' : ''}" 
+                                onclick="switchTab('${tabId}', this)"
+                                data-campaign-id="${campaign.id}">
+                            ${campaign.name || 'Unnamed Campaign'}
+                        </button>
+                    `);
+                    tabNavigation.append(tabButton);
+
+                    // Create tab content
+                    const tabContent = $(`
+                        <div id="${tabId}" class="tab-content ${firstTab ? 'active' : ''}">
+                            <div class="campaign-info">
+                                <h4>${campaign.name || 'Unnamed Campaign'}</h4>
+                                <p><strong>Status:</strong> ${campaign.status?.toUpperCase() || 'UNKNOWN'}</p>
+                                <p><strong>Period:</strong> ${getCampaignPeriodText(campaign)}</p>
+                            </div>
+                            <table id="${tableId}" class="display campaign-datatable" style="width:100%">
+                                <thead>
+                                    <tr>
+                                        <th>Rank</th>
+                                        <th>Player Name</th>
+                                        <th>Phone Number</th>
+                                        <th>Score</th>
+                                        <th>Status</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <!-- Data will be loaded here -->
+                                </tbody>
+                            </table>
+                        </div>
+                    `);
+                    tabContents.append(tabContent);
+
+                    // Load leaderboard data for this campaign
+                    await loadCampaignLeaderboard(campaign.id, tableId);
+
+                    firstTab = false;
+                }
+            }
+
+            $('#campaignTabsContainer').show();
+        }
+
+        async function loadGlobalLeaderboard(tableId) {
+            try {
+                console.log('Loading global leaderboard data...');
+                console.log('Backend URL:', backendUrl);
+                console.log('Full URL:', `${backendUrl}/admin/global-leaderboard`);
+                
+                const response = await AuthClient.authFetch(`${backendUrl}/admin/global-leaderboard`);
+                
+                if (!response.ok) {
+                    console.error('Response status:', response.status);
+                    console.error('Response statusText:', response.statusText);
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+                
+                const data = await response.json();
+                console.log('Global leaderboard data:', data);
+                
+                // Prepare data for DataTable
+                const tableData = data.leaderboard.map(player => {
+                    const statusClass = player.status === 'WINNER' ? 'status-winner' : 
+                                      player.status === 'BANNED' ? 'status-banned' : 'status-active';
+                    
+                    // Format campaign source
+                    let campaignSource = 'Outside Campaign';
+                    if (player.campaignId && player.campaignId !== 'No Campaign') {
+                        const campaign = allCampaignsData.find(c => c.id === player.campaignId);
+                        campaignSource = campaign ? campaign.name : `Campaign: ${player.campaignId}`;
+                    }
+                    
+                    // Generate action buttons based on player status and rank
+                    let actionButtons = '<div class="action-buttons">';
+                    
+                    if (player.status === 'BANNED') {
+                        actionButtons += `<button class="action-btn unban-btn" onclick="unbanPlayer('${player.playerId}', '${player.name}')">Unban</button>`;
+                    } else {
+                        // Ban button (available for all non-banned players)
+                        actionButtons += `<button class="action-btn ban-btn" onclick="banPlayer('${player.playerId}', '${player.name}')">Ban</button>`;
+                        
+                        // No winner button in global tab - winners should only be declared within specific campaign periods
+                    }
+                    
+                    actionButtons += '</div>';
+                    
+                    return [
+                        player.rank,
+                        player.name || 'Unknown Player',
+                        player.phone || 'N/A',
+                        (player.score || 0).toLocaleString(),
+                        `<span class="player-status ${statusClass}">${player.status}</span>`,
+                        campaignSource,
+                        actionButtons
+                    ];
+                });
+                
+                // Initialize DataTable
+                if (campaignDataTables[tableId]) {
+                    campaignDataTables[tableId].destroy();
+                }
+                
+                campaignDataTables[tableId] = $(`#${tableId}`).DataTable({
+                    data: tableData,
+                    responsive: true,
+                    pageLength: 10,
+                    lengthMenu: [[10, 25, 50, 100, -1], [10, 25, 50, 100, "All"]],
+                    order: [[0, 'asc']], // Sort by rank ascending
+                    columnDefs: [
+                        {
+                            targets: [0], // Rank column
+                            type: 'num'
+                        },
+                        {
+                            targets: [3], // Score column  
+                            type: 'num',
+                            render: function(data, type, row) {
+                                if (type === 'sort' || type === 'type') {
+                                    return parseInt(data.replace(/,/g, ''));
+                                }
+                                return data;
+                            }
+                        },
+                        {
+                            targets: [4], // Status column
+                            orderable: true,
+                            searchable: true
+                        },
+                        {
+                            targets: [5], // Source Campaign column
+                            orderable: true,
+                            searchable: true
+                        },
+                        {
+                            targets: [6], // Actions column
+                            orderable: false,
+                            searchable: false
+                        }
+                    ],
+                    language: {
+                        emptyTable: "No players found in the system",
+                        info: "Showing _START_ to _END_ of _TOTAL_ players",
+                        infoEmpty: "Showing 0 to 0 of 0 players",
+                        infoFiltered: "(filtered from _MAX_ total players)",
+                        lengthMenu: "Show _MENU_ players per page",
+                        search: "Search players:",
+                        zeroRecords: "No matching players found"
+                    }
+                });
+                
+            } catch (error) {
+                console.error('Error loading global leaderboard:', error);
+                
+                // Show error in table
+                if (campaignDataTables[tableId]) {
+                    campaignDataTables[tableId].destroy();
+                }
+                
+                $(`#${tableId} tbody`).html(`
+                    <tr>
+                        <td colspan="7" style="text-align: center; color: red; padding: 20px;">
+                            Error loading global leaderboard: ${error.message}
+                        </td>
+                    </tr>
+                `);
+            }
+        }
+
+        async function loadCampaignLeaderboard(campaignId, tableId) {
+            try {
+                console.log(`Loading leaderboard for campaign: ${campaignId}`);
+                
+                const response = await AuthClient.authFetch(`${backendUrl}/admin/campaigns/${campaignId}/leaderboard`);
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+                
+                const data = await response.json();
+                console.log(`Campaign ${campaignId} leaderboard data:`, data);
+                
+                // Prepare data for DataTable
+                const tableData = data.leaderboard.map(player => {
+                    const statusClass = player.status === 'WINNER' ? 'status-winner' : 
+                                      player.status === 'BANNED' ? 'status-banned' : 'status-active';
+                    
+                    // Generate action buttons based on player status and rank
+                    let actionButtons = '<div class="action-buttons">';
+                    
+                    if (player.status === 'BANNED') {
+                        actionButtons += `<button class="action-btn unban-btn" onclick="unbanPlayer('${player.playerId}', '${player.name}')">Unban</button>`;
+                    } else {
+                        // Ban button (available for all non-banned players)
+                        actionButtons += `<button class="action-btn ban-btn" onclick="banPlayer('${player.playerId}', '${player.name}')">Ban</button>`;
+                        
+                        // Winner button (only for top 3 ranks and non-winners)
+                        if (player.rank <= 3 && player.status !== 'WINNER') {
+                            actionButtons += `<button class="action-btn winner-btn" onclick="makeWinner('${player.playerId}', '${player.name}', '${campaignId}')">Winner</button>`;
+                        }
+                    }
+                    
+                    actionButtons += '</div>';
+                    
+                    return [
+                        player.rank,
+                        player.name || 'Unknown Player',
+                        player.phone || 'N/A',
+                        (player.score || 0).toLocaleString(),
+                        `<span class="player-status ${statusClass}">${player.status}</span>`,
+                        actionButtons
+                    ];
+                });
+                
+                // Initialize DataTable
+                if (campaignDataTables[tableId]) {
+                    campaignDataTables[tableId].destroy();
+                }
+                
+                campaignDataTables[tableId] = $(`#${tableId}`).DataTable({
+                    data: tableData,
+                    responsive: true,
+                    pageLength: 25,
+                    lengthMenu: [[10, 25, 50, 100, -1], [10, 25, 50, 100, "All"]],
+                    order: [[0, 'asc']], // Sort by rank ascending
+                    columnDefs: [
+                        {
+                            targets: [0], // Rank column
+                            type: 'num'
+                        },
+                        {
+                            targets: [3], // Score column  
+                            type: 'num',
+                            render: function(data, type, row) {
+                                if (type === 'sort' || type === 'type') {
+                                    return parseInt(data.replace(/,/g, ''));
+                                }
+                                return data;
+                            }
+                        },
+                        {
+                            targets: [4], // Status column
+                            orderable: true,
+                            searchable: true
+                        },
+                        {
+                            targets: [5], // Actions column
+                            orderable: false,
+                            searchable: false
+                        }
+                    ],
+                    language: {
+                        emptyTable: "No players found for this campaign",
+                        info: "Showing _START_ to _END_ of _TOTAL_ players",
+                        infoEmpty: "Showing 0 to 0 of 0 players",
+                        infoFiltered: "(filtered from _MAX_ total players)",
+                        lengthMenu: "Show _MENU_ players per page",
+                        search: "Search players:",
+                        zeroRecords: "No matching players found"
+                    }
+                });
+                
+            } catch (error) {
+                console.error(`Error loading leaderboard for campaign ${campaignId}:`, error);
+                
+                // Show error in table
+                if (campaignDataTables[tableId]) {
+                    campaignDataTables[tableId].destroy();
+                }
+                
+                $(`#${tableId} tbody`).html(`
+                    <tr>
+                        <td colspan="6" style="text-align: center; color: red; padding: 20px;">
+                            Error loading leaderboard: ${error.message}
+                        </td>
+                    </tr>
+                `);
+            }
+        }
+
+        function switchTab(tabId, buttonElement) {
+            // Remove active class from all tabs and buttons
+            $('.tab-content').removeClass('active');
+            $('.tab-button').removeClass('active');
+            
+            // Add active class to selected tab and button
+            $(`#${tabId}`).addClass('active');
+            $(buttonElement).addClass('active');
+            
+            // Trigger DataTable resize for responsive layout
+            const campaignId = $(buttonElement).data('campaign-id');
+            let tableId;
+            
+            if (campaignId === 'all-testers') {
+                tableId = 'table-all-testers';
+            } else {
+                tableId = `table-${campaignId}`;
+            }
+            
+            if (campaignDataTables[tableId]) {
+                setTimeout(() => {
+                    try {
+                        // Check if the DataTable instance exists and has the responsive extension
+                        if (campaignDataTables[tableId] && 
+                            campaignDataTables[tableId].columns && 
+                            typeof campaignDataTables[tableId].columns.adjust === 'function') {
+                            
+                            campaignDataTables[tableId].columns.adjust();
+                            
+                            // Only call responsive.recalc if responsive extension is available
+                            if (campaignDataTables[tableId].responsive && 
+                                typeof campaignDataTables[tableId].responsive.recalc === 'function') {
+                                campaignDataTables[tableId].responsive.recalc();
+                            }
+                        }
+                    } catch (error) {
+                        console.warn('Error adjusting DataTable columns:', error);
+                    }
+                }, 100);
+            }
+        }
+
+        function getCampaignPeriodText(campaign) {
+            if (campaign.startDate && campaign.endDate) {
+                const start = moment(campaign.startDate.toDate ? campaign.startDate.toDate() : campaign.startDate);
+                const end = moment(campaign.endDate.toDate ? campaign.endDate.toDate() : campaign.endDate);
+                return `${start.format('MMM DD, YYYY')} - ${end.format('MMM DD, YYYY')}`;
+            } else if (campaign.startDate) {
+                return `Started ${moment(campaign.startDate.toDate ? campaign.startDate.toDate() : campaign.startDate).format('MMM DD, YYYY')}`;
+            } else if (campaign.endDate) {
+                return `Ends ${moment(campaign.endDate.toDate ? campaign.endDate.toDate() : campaign.endDate).format('MMM DD, YYYY')}`;
+            }
+            return 'Dates not set';
+        }
+
+        // --- Campaign Detail Modal Functions ---
+        let modalDataTable = null; // Store modal DataTable instance
+        
+        async function showCampaignDetails(campaignId, campaignName) {
+            try {
+                console.log('Fetching detailed leaderboard for campaign:', campaignId);
+                
+                // Show modal and loading state
+                $('#modalCampaignTitle').text(campaignName + ' - Detailed Leaderboard');
+                $('#modalCampaignInfo').html('<p style="color: #6c757d;">Loading campaign details...</p>');
+                $('#modalLeaderboardContent').html('<p style="color: #6c757d; text-align: center;">Loading leaderboard data...</p>');
+                $('#leaderboardModal').show();
+                
+                const response = await AuthClient.authFetch(`${backendUrl}/admin/campaigns/${campaignId}/leaderboard`);
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+                
+                const data = await response.json();
+                console.log('Campaign leaderboard data:', data);
+                
+                // Update campaign info
+                const campaign = data.campaign;
+                let infoHtml = `<p><strong>Status:</strong> ${campaign.status.toUpperCase()}`;
+                
+                if (campaign.startDate) {
+                    infoHtml += ` | <strong>Started:</strong> ${moment(campaign.startDate.toDate ? campaign.startDate.toDate() : campaign.startDate).format('MMM DD, YYYY')}`;
+                }
+                if (campaign.endDate) {
+                    infoHtml += ` | <strong>Ended:</strong> ${moment(campaign.endDate.toDate ? campaign.endDate.toDate() : campaign.endDate).format('MMM DD, YYYY')}`;
+                }
+                
+                infoHtml += `<br><strong>Total Players:</strong> ${data.totalPlayers} | <strong>Winners Declared:</strong> ${data.winnersCount}</p>`;
+                $('#modalCampaignInfo').html(infoHtml);
+                
+                // Create detailed leaderboard DataTable
+                if (data.leaderboard && data.leaderboard.length > 0) {
+                    // Create table structure for DataTable
+                    let tableHtml = `
+                        <table id="modalLeaderboardTable" class="display campaign-datatable" style="width:100%">
+                            <thead>
+                                <tr>
+                                    <th>Rank</th>
+                                    <th>Player Name</th>
+                                    <th>Phone</th>
+                                    <th>Score</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <!-- Data will be populated by DataTables -->
+                            </tbody>
+                        </table>`;
+                    
+                    $('#modalLeaderboardContent').html(tableHtml);
+                    
+                    // Prepare data for DataTable
+                    const tableData = data.leaderboard.map(player => {
+                        const statusClass = player.status === 'WINNER' ? 'status-winner' : 
+                                          player.status === 'BANNED' ? 'status-banned' : 'status-active';
+                        
+                        // Generate action buttons
+                        let actionButtons = '<div class="action-buttons">';
+                        
+                        if (player.status === 'BANNED') {
+                            actionButtons += `<button class="action-btn unban-btn" onclick="unbanPlayer('${player.playerId}', '${player.name}')">Unban</button>`;
+                        } else {
+                            // Ban button (available for all non-banned players)
+                            actionButtons += `<button class="action-btn ban-btn" onclick="banPlayer('${player.playerId}', '${player.name}')">Ban</button>`;
+                            
+                            // Winner button (only for top 3 ranks and non-winners)
+                            if (player.rank <= 3 && player.status !== 'WINNER') {
+                                actionButtons += `<button class="action-btn winner-btn" onclick="makeWinner('${player.playerId}', '${player.name}', '${campaignId}')">Winner</button>`;
+                            }
+                        }
+                        
+                        actionButtons += '</div>';
+                        
+                        return [
+                            player.rank,
+                            player.name || 'Unknown Player',
+                            player.phone || 'N/A',
+                            (player.score || 0).toLocaleString(),
+                            `<span class="player-status ${statusClass}">${player.status}</span>`,
+                            actionButtons
+                        ];
+                    });
+                    
+                    // Destroy existing DataTable if it exists
+                    if (modalDataTable) {
+                        modalDataTable.destroy();
+                        modalDataTable = null;
+                    }
+                    
+                    // Initialize DataTable with pagination and search
+                    modalDataTable = $('#modalLeaderboardTable').DataTable({
+                        data: tableData,
+                        responsive: true,
+                        pageLength: 10,
+                        lengthMenu: [[10, 25, 50, 100, -1], [10, 25, 50, 100, "All"]],
+                        order: [[0, 'asc']], // Sort by rank ascending
+                        columnDefs: [
+                            {
+                                targets: [0], // Rank column
+                                type: 'num'
+                            },
+                            {
+                                targets: [3], // Score column  
+                                type: 'num',
+                                render: function(data, type, row) {
+                                    if (type === 'sort' || type === 'type') {
+                                        return parseInt(data.replace(/,/g, ''));
+                                    }
+                                    return data;
+                                }
+                            },
+                            {
+                                targets: [4], // Status column
+                                orderable: true,
+                                searchable: true
+                            },
+                            {
+                                targets: [5], // Actions column
+                                orderable: false,
+                                searchable: false
+                            }
+                        ],
+                        language: {
+                            emptyTable: "No players found for this campaign",
+                            info: "Showing _START_ to _END_ of _TOTAL_ players",
+                            infoEmpty: "Showing 0 to 0 of 0 players",
+                            infoFiltered: "(filtered from _MAX_ total players)",
+                            lengthMenu: "Show _MENU_ players per page",
+                            search: "Search players:",
+                            zeroRecords: "No matching players found",
+                            paginate: {
+                                first: "First",
+                                last: "Last",
+                                next: "Next",
+                                previous: "Previous"
+                            }
+                        },
+                        dom: '<"row"<"col-sm-12 col-md-6"l><"col-sm-12 col-md-6"f>>' +
+                             '<"row"<"col-sm-12"tr>>' +
+                             '<"row"<"col-sm-12 col-md-5"i><"col-sm-12 col-md-7"p>>',
+                        drawCallback: function(settings) {
+                            // Ensure action buttons work after table redraw
+                            console.log('DataTable redrawn, action buttons should be functional');
+                        }
+                    });
+                    
+                } else {
+                    $('#modalLeaderboardContent').html('<p style="color: #6c757d; text-align: center;">No players found for this campaign.</p>');
+                }
+                
+            } catch (error) {
+                console.error('Error fetching campaign details:', error);
+                const errorMessage = error.message.includes('Failed to fetch') 
+                    ? 'Cannot connect to server. Please ensure the server is running on port 3000.'
+                    : `Error: ${error.message}`;
+                
+                $('#modalCampaignInfo').html(`<p style="color: red;">Error loading campaign details</p>`);
+                $('#modalLeaderboardContent').html(`<p style="color: red; text-align: center;">${errorMessage}</p>`);
+            }
+        }
+
+        function initializeBannedPlayersTable() {
+            const bannedDataTable = $('#bannedTable').DataTable({
+                responsive: true,
+                pageLength: 5,
+                order: [[0, 'asc']], // Sort by name ascending
+                columnDefs: [{ targets: 3, orderable: false }] // Actions column not orderable
+            });
+            fetchBannedPlayers(bannedDataTable); // Pass table instance
+        }
+
+        async function fetchBannedPlayers(bannedDataTable) {
+            try {
+                console.log('Fetching banned players from:', `${backendUrl}/admin/banned-players`);
+                const response = await AuthClient.authFetch(`${backendUrl}/admin/banned-players`);
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+                
+                const bannedPlayers = await response.json();
+                console.log('Banned players data:', bannedPlayers);
+                
+                const formattedData = bannedPlayers.map(player => {
+                    // Create unban button
+                    const unbanButton = `<button class="action-btn unban-btn" onclick="unbanPlayer('${player.playerId}', '${player.name}')">Unban</button>`;
+                    
+                    return [
+                        player.name || 'Unknown',
+                        player.phone || 'N/A',
+                        player.banReason || 'No reason provided',
+                        unbanButton
+                    ];
+                });
+                
+                bannedDataTable.clear().rows.add(formattedData).draw();
+                
+            } catch (error) {
+                console.error("Error fetching banned players:", error);
+                // Show error message in the table
+                bannedDataTable.clear().draw();
+                const errorMessage = error.message.includes('Failed to fetch') 
+                    ? 'Cannot connect to server'
+                    : `Error: ${error.message}`;
+                $('#bannedTable tbody').html(`<tr><td colspan="4" style="text-align: center; color: red;">${errorMessage}</td></tr>`);
+            }
+        }
+        
+        // --- Chart & Game Summary Functions ---
+        async function fetchGameSummary() { 
+            try { 
+                console.log('Fetching game summary from:', `${backendUrl}/game-summary`);
+                const response = await fetch(`${backendUrl}/game-summary`); 
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+                
+                const summary = await response.json(); 
+                console.log('Game summary data:', summary);
+                
+                createOrUpdateChart('characterChart', 'characterChartInstance', 'Character Picks', summary.mostPickedCharacter?.item ? { [summary.mostPickedCharacter.item]: summary.mostPickedCharacter.count } : {}); 
+                createOrUpdateChart('itemChart', 'itemChartInstance', 'Item Picks', summary.mostPickedItem?.item ? { [summary.mostPickedItem.item]: summary.mostPickedItem.count } : {}); 
+            } catch (error) { 
+                console.error('Error fetching game summary:', error);
+                // Create empty charts to show something
+                createOrUpdateChart('characterChart', 'characterChartInstance', 'Character Picks', {});
+                createOrUpdateChart('itemChart', 'itemChartInstance', 'Item Picks', {});
+            }
+        }
+        
+        async function fetchAdReport() { 
+            try { 
+                console.log('Fetching ad report from:', `${backendUrl}/ad-report`);
+                const response = await fetch(`${backendUrl}/ad-report`); 
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+                
+                const reportData = await response.json(); 
+                console.log('Ad report data:', reportData);
+                
+                const chartData = {}; 
+                reportData.forEach(item => { 
+                    chartData[item.adId] = item.clicks; 
+                }); 
+                createOrUpdateChart('adChart', 'adChartInstance', 'Ad Clicks', chartData); 
+            } catch (error) { 
+                console.error('Error fetching ad report:', error);
+                // Create empty chart to show something
+                createOrUpdateChart('adChart', 'adChartInstance', 'Ad Clicks', {});
+            }
+        }
+        
+        function createOrUpdateChart(canvasId, instanceVar, label, data) { 
+            const ctx = document.getElementById(canvasId).getContext('2d'); 
+            if (window[instanceVar]) { 
+                window[instanceVar].destroy(); 
+            } 
+            const labels = Object.keys(data); 
+            const values = Object.values(data); 
+            
+            // Handle empty data case
+            const displayLabels = labels.length > 0 ? labels : ['No Data Available'];
+            const displayValues = values.length > 0 ? values : [0];
+            
+            window[instanceVar] = new Chart(ctx, { 
+                type: 'bar', 
+                data: { 
+                    labels: displayLabels, 
+                    datasets: [{ 
+                        label: label, 
+                        data: displayValues, 
+                        backgroundColor: values.length > 0 ? 'rgba(0, 123, 255, 0.6)' : 'rgba(108, 117, 125, 0.3)' 
+                    }] 
+                }, 
+                options: { 
+                    responsive: true, 
+                    indexAxis: 'y', 
+                    scales: { 
+                        y: { 
+                            beginAtZero: true, 
+                            ticks: { 
+                                precision: 0 
+                            } 
+                        } 
+                    }, 
+                    plugins: { 
+                        legend: { 
+                            display: false 
+                        } 
+                    } 
+                } 
+            });
+        }
+
+        // --- Winners Summary Functions ---
+        async function renderWinnersSummary() {
+            try {
+                console.log('Rendering winners summary...');
+                const winnersPanel = $('#winnersSummaryPanel');
+                winnersPanel.empty();
+
+                // Fetch winners directly from the winners collection
+                console.log('Fetching winners from:', `${backendUrl}/admin/winners`);
+                const winnersResponse = await AuthClient.authFetch(`${backendUrl}/admin/winners`);
+                if (!winnersResponse.ok) {
+                    throw new Error(`Failed to fetch winners: ${winnersResponse.status}`);
+                }
+
+                const winnersData = await winnersResponse.json();
+                console.log('Winners data received:', winnersData);
+
+                if (!winnersData || winnersData.length === 0) {
+                    console.log('No winners data found');
+                    winnersPanel.html('<p class="no-winners">No winners have been declared yet. Use the "Winner" button in the player tables to declare winners.</p>');
+                    return;
+                }
+
+                console.log(`Found ${winnersData.length} winners, grouping by period...`);
+
+                // Group winners by period (campaign)
+                const winnersByPeriod = {};
+                winnersData.forEach(winner => {
+                    const period = winner.period;
+                    if (!winnersByPeriod[period]) {
+                        winnersByPeriod[period] = [];
+                    }
+                    winnersByPeriod[period].push(winner);
+                });
+
+                console.log('Winners grouped by period:', winnersByPeriod);
+
+                // Sort periods and render each period's winners
+                const sortedPeriods = Object.keys(winnersByPeriod).sort((a, b) => {
+                    // Try to find campaigns for sorting priority
+                    const campaignA = allCampaignsData ? allCampaignsData.find(c => c.id === a) : null;
+                    const campaignB = allCampaignsData ? allCampaignsData.find(c => c.id === b) : null;
+                    
+                    // If both have campaigns, sort by campaign name
+                    if (campaignA && campaignB) {
+                        return (campaignA.name || '').localeCompare(campaignB.name || '');
+                    }
+                    
+                    // If only one has a campaign, prioritize it
+                    if (campaignA && !campaignB) return -1;
+                    if (!campaignA && campaignB) return 1;
+                    
+                    // If neither has a campaign, sort by period ID
+                    return a.localeCompare(b);
+                });
+
+                for (const period of sortedPeriods) {
+                    const winners = winnersByPeriod[period];
+                    console.log(`Rendering winners for period ${period}:`, winners);
+                    
+                    // Sort winners by rank
+                    winners.sort((a, b) => a.rank - b.rank);
+                    
+                    // Find campaign name for this period
+                    const campaign = allCampaignsData ? allCampaignsData.find(c => c.id === period) : null;
+                    const campaignName = campaign ? campaign.name : `Campaign ${period}`;
+
+                    let cardHtml = `
+                        <div class="winners-period-card">
+                            <h4>${campaignName}</h4>
+                            <p style="color: #6c757d; margin: 10px 0; font-size: 0.9em;">
+                                Period: ${period} | 
+                                ${winners.length} Winner${winners.length > 1 ? 's' : ''}
+                            </p>
+                            <ul class="winners-list">
+                    `;
+
+                    winners.forEach(winner => {
+                        const rankDisplay = getRankDisplay(winner.rank);
+                        cardHtml += `
+                            <li>
+                                <div class="winner-info">
+                                    <div class="winner-name">${rankDisplay} ${winner.name || 'Unknown Player'}</div>
+                                    <div class="winner-details">${winner.phone || 'No phone number'} • Prize: ${winner.prize || 'No prize set'}</div>
+                                </div>
+                                <div class="winner-score">${(winner.score || 0).toLocaleString()}</div>
+                            </li>
+                        `;
+                    });
+
+                    cardHtml += '</ul></div>';
+                    winnersPanel.append(cardHtml);
+                }
+
+                console.log('Winners summary rendering completed');
+
+            } catch (error) {
+                console.error('Error rendering winners summary:', error);
+                $('#winnersSummaryPanel').html('<p style="color: red; text-align: center;">Error loading winners data: ' + error.message + '</p>');
+            }
+        }
+
+        // Helper function to display rank
+        function getRankDisplay(rank) {
+            switch(rank) {
+                case 1: return '🥇 1st';
+                case 2: return '🥈 2nd'; 
+                case 3: return '🥉 3rd';
+                default: return `#${rank}`;
+            }
+        }
+
+        // --- Helper functions for date formatting (from dashboard.html) ---
+        function formatDateForDisplay(isoString) {
+            if (!isoString) return 'Not Set';
+            try {
+                const d = new Date(isoString);
+                if (isNaN(d.getTime())) return 'Invalid Date';
+                const pad = (num) => num.toString().padStart(2, '0');
+                return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+            } catch (e) {
+                return 'Invalid Date';
+            }
+        }
+
+        function formatDateForInput(isoString) {
+            if (!isoString) return '';
+            try {
+                const d = new Date(isoString);
+                if (isNaN(d.getTime())) return '';
+                const timezoneOffset = d.getTimezoneOffset() * 60000;
+                const localDate = new Date(d.getTime() - timezoneOffset);
+                return localDate.toISOString().slice(0, 16);
+            } catch (e) {
+                return '';
+            }
+        }
+
+        // --- Edit Campaign Functions ---
+        function editCampaign(campaignId, campaignName, startDate, endDate) {
+            $('#editCampaignId').val(campaignId);
+            $('#editName').val(campaignName);
+            $('#editStartDate').val(formatDateForInput(startDate));
+            $('#editEndDate').val(formatDateForInput(endDate));
+            $('#editModal').show();
+        }
+
+        // Edit form submission
+        $('#editForm').on('submit', async function(e) {
+            e.preventDefault();
+            const id = $('#editCampaignId').val();
+            const startDateValue = $('#editStartDate').val();
+            const endDateValue = $('#editEndDate').val();
+
+            if (new Date(endDateValue) <= new Date(startDateValue)) {
+                alert("End date must be after the start date.");
+                return;
+            }
+
+            const data = {
+                name: $('#editName').val(),
+                startDate: startDateValue,
+                endDate: endDateValue,
+            };
+
+            try {
+                const response = await AuthClient.authFetch(`${backendUrl}/admin/campaigns/${id}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+                if (!response.ok) {
+                    const err = await response.json();
+                    throw new Error(err.error || 'Failed to save changes.');
+                }
+                $('#editModal').hide();
+                fetchAndRenderCampaigns(); // Refresh the campaigns
+                alert('Campaign updated successfully!');
+            } catch (error) {
+                console.error("Update Error:", error);
+                alert(error.message);
+            }
+        });
+
+        // --- Process Winners Function ---
+        async function processWinners(campaignId) {
+            if (!confirm(`Are you sure you want to process winners for this campaign? This action cannot be undone.`)) return;
+
+            try {
+                const response = await AuthClient.authFetch(`${backendUrl}/admin/campaigns/${campaignId}/process`, {
+                    method: 'POST'
+                });
+                const result = await response.json();
+                if (!response.ok) throw new Error(result.error || 'Failed to process campaign.');
+                
+                alert(`Processing complete! ${result.winnersDeclared} winner(s) were declared.`);
+                fetchAndRenderCampaigns(); // Refresh the campaigns
+            } catch (error) {
+                console.error("Process Error:", error);
+                alert(error.message);
+            }
+        }
+
+        // --- Player Action Functions ---
+        async function banPlayer(playerId, playerName) {
+            const reason = prompt(`Why are you banning ${playerName}?`, 'Violation of terms');
+            if (!reason) return; // User cancelled
+            
+            if (!confirm(`Are you sure you want to ban ${playerName}?\nReason: ${reason}`)) return;
+
+            try {
+                const response = await AuthClient.authFetch(`${backendUrl}/admin/ban-player`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        playerId: playerId,
+                        reason: reason
+                    })
+                });
+                
+                const result = await response.json();
+                if (!response.ok) throw new Error(result.error || 'Failed to ban player.');
+                
+                alert(`${playerName} has been banned successfully.`);
+                await refreshAllTables(); // Refresh all tables
+                
+            } catch (error) {
+                console.error("Ban Error:", error);
+                alert(`Error banning player: ${error.message}`);
+            }
+        }
+
+        async function unbanPlayer(playerId, playerName) {
+            if (!confirm(`Are you sure you want to unban ${playerName}?`)) return;
+
+            try {
+                const response = await AuthClient.authFetch(`${backendUrl}/admin/unban-player`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        playerId: playerId
+                    })
+                });
+                
+                const result = await response.json();
+                if (!response.ok) throw new Error(result.error || 'Failed to unban player.');
+                
+                alert(`${playerName} has been unbanned successfully.`);
+                await refreshAllTables(); // Refresh all tables
+                
+            } catch (error) {
+                console.error("Unban Error:", error);
+                alert(`Error unbanning player: ${error.message}`);
+            }
+        }
+
+        async function makeWinner(playerId, playerName, campaignId) {
+            if (!confirm(`Are you sure you want to manually declare ${playerName} as a winner?\n\nNote: This is for manual corrections when the automatic system doesn't work properly. This action cannot be undone.`)) return;
+
+            try {
+                const response = await AuthClient.authFetch(`${backendUrl}/admin/declare-winner`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        playerId: playerId,
+                        campaignId: campaignId
+                    })
+                });
+                
+                const result = await response.json();
+                if (!response.ok) throw new Error(result.error || 'Failed to declare winner.');
+                
+                alert(`${playerName} has been declared as a winner successfully!\nRank: ${result.rank}\nPrize: ${result.prize}`);
+                await refreshAllTables(); // Refresh all tables
+                
+            } catch (error) {
+                console.error("Declare Winner Error:", error);
+                alert(`Error declaring winner: ${error.message}`);
+            }
+        }
+
+        // --- Helper function to refresh all tables after actions ---
+        async function refreshAllTables() {
+            try {
+                // Refresh campaign summary and tabs
+                await fetchAndRenderCampaigns();
+                
+                // Refresh banned players table
+                const bannedTable = $('#bannedTable').DataTable();
+                await fetchBannedPlayers(bannedTable);
+                
+                // Check if a campaign modal is currently open and refresh its DataTable
+                if ($('#campaignModal').is(':visible')) {
+                    const modalTable = $('#campaignModal .data-table');
+                    if (modalTable.length) {
+                        // Get the current campaign ID from the modal
+                        const modalTitle = $('#campaignModal h2').text();
+                        const campaignMatch = modalTitle.match(/Campaign Details - (.+)/);
+                        if (campaignMatch) {
+                            const campaignId = campaignMatch[1];
+                            // Refresh the modal data
+                            showCampaignDetails(campaignId);
+                        }
+                    }
+                }
+                
+                console.log('All tables refreshed successfully');
+            } catch (error) {
+                console.error('Error refreshing tables:', error);
+            }
+        }
+
+
+
+    </script>
+</body>
+</html>

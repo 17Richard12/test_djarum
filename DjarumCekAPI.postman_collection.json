@@ -1,0 +1,130 @@
+{
+	"info": {
+		"_postman_id": "ca07495d-264e-4de7-9f2f-e97fb4d155e1",
+		"name": "DjarumCekAPI",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+		"_exporter_id": "9359088"
+	},
+	"item": [
+		{
+			"name": "Test-submit-data-false",
+			"request": {
+				"method": "POST",
+				"header": [],
+				"body": {
+					"mode": "raw",
+					"raw": "{\r\n    \"name\": \"Rahmat Hidayat\",\r\n    \"phone\": \"086198765432\",\r\n    \"score\": 800,\r\n    \"playTimeSeconds\": 95.0\r\n}",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": {
+					"raw": "http://localhost:3000/submit-data",
+					"protocol": "http",
+					"host": [
+						"localhost"
+					],
+					"port": "3000",
+					"path": [
+						"submit-data"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Test-submit-data-success",
+			"request": {
+				"method": "POST",
+				"header": [],
+				"body": {
+					"mode": "raw",
+					"raw": "{\r\n    \"name\": \"Dewi Lestari\",\r\n    \"phone\": \"085611112222\",\r\n    \"score\": 3500,\r\n    \"playTimeSeconds\": 180.75,\r\n    \"characterPicked\": \"Speedy Runner\",\r\n    \"itemPicked\": \"Double Points\"\r\n}",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": {
+					"raw": "http://localhost:3000/submit-data",
+					"protocol": "http",
+					"host": [
+						"localhost"
+					],
+					"port": "3000",
+					"path": [
+						"submit-data"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "getWeek",
+			"request": {
+				"method": "GET",
+				"header": []
+			},
+			"response": []
+		},
+		{
+			"name": "Leaderboard",
+			"request": {
+				"method": "GET",
+				"header": []
+			},
+			"response": []
+		},
+		{
+			"name": "Leaderboard-limit",
+			"request": {
+				"method": "GET",
+				"header": []
+			},
+			"response": []
+		},
+		{
+			"name": "Leaderboard-weekly",
+			"request": {
+				"method": "GET",
+				"header": []
+			},
+			"response": []
+		},
+		{
+			"name": "Leaderboard-weekly-limit",
+			"request": {
+				"method": "GET",
+				"header": []
+			},
+			"response": []
+		},
+		{
+			"name": "WeeklyReport",
+			"request": {
+				"method": "GET",
+				"header": []
+			},
+			"response": []
+		},
+		{
+			"name": "game-summary",
+			"request": {
+				"method": "GET",
+				"header": []
+			},
+			"response": []
+		},
+		{
+			"name": "New Request",
+			"request": {
+				"method": "GET",
+				"header": []
+			},
+			"response": []
+		}
+	]
+}

@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Campaign Admin Dashboard</title>
+    <!-- Inline favicon to avoid 404 on /favicon.ico in production -->
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%231c3d5a'/%3E%3Cpath d='M18 42l14-26 14 26-14-8-14 8z' fill='%23fff'/%3E%3C/svg%3E"/>
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.7/js/jquery.dataTables.min.js"></script>
+    <link rel="stylesheet" href="https://cdn.datatables.net/1.13.7/css/jquery.dataTables.min.css">
+    <script src="config.js"></script>
+    <!-- Firebase client SDKs -->
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+    <script src="firebase-client-config.js"></script>
+    <script src="auth-client.js"></script>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; margin: 0; padding: 20px; background-color: #f0f2f5; color: #333; }
+        .container { max-width: 1000px; margin: auto; background: #fff; padding: 25px; border-radius: 8px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); }
+        h1, h2 { color: #1c3d5a; text-align: center; }
+        table { width: 100% !important; } /* Important to override DataTables default */
+        .btn { padding: 8px 15px; border-radius: 5px; border: none; cursor: pointer; font-size: 0.9em; transition: opacity 0.2s; }
+        .btn-edit { background-color: #ffc107; color: #000; }
+        .btn-save { background-color: #28a745; color: white; }
+        .btn-process { background-color: #007bff; color: white; }
+        .btn:disabled { background-color: #e9ecef; color: #6c757d; cursor: not-allowed; }
+        .status { padding: 5px 10px; border-radius: 15px; color: white; font-size: 0.8em; text-transform: capitalize; text-align: center; }
+        .status-pending { background-color: #6c757d; }
+        .status-active { background-color: #28a745; }
+        .status-ended { background-color: #fd7e14; }
+        .status-completed { background-color: #17a2b8; }
+        .modal { display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; overflow: auto; background-color: rgba(0,0,0,0.5); }
+        .modal-content { background-color: #fefefe; margin: 10% auto; padding: 20px; border: 1px solid #888; width: 80%; max-width: 500px; border-radius: 8px; }
+        .close-button { color: #aaa; float: right; font-size: 28px; font-weight: bold; cursor: pointer; }
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; margin-bottom: 5px; font-weight: bold; }
+        .form-group input { width: 100%; padding: 8px; border-radius: 4px; border: 1px solid #ccc; box-sizing: border-box; }
+        /* Minor style fix for datetime-local input on some browsers */
+        input[type="datetime-local"] { appearance: textfield; }
+        @media (max-width: 600px) {
+            body { padding: 10px; }
+            .container { padding: 15px; }
+            .modal-content { margin: 20% auto; width: 95%; }
+        }
+    </style>
+</head>
+<body>
+    <div style="position:fixed;top:10px;right:10px;z-index:10">
+        <button class="btn" onclick="AuthClient.logout()">Sign out</button>
+    </div>
+    <div class="container">
+        <h1>Campaign Management</h1>
+        <h2>8 Campaign Periods</h2>
+        <table id="campaignsTable" class="display">
+            <thead>
+                <tr>
+                    <th>Period Name</th>
+                    <th>Start Date & Time</th>
+                    <th>End Date & Time</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+    </div>
+
+    <!-- Edit Campaign Modal -->
+    <div id="editModal" class="modal">
+        <div class="modal-content">
+            <span class="close-button">×</span>
+            <h2>Edit Campaign</h2>
+            <form id="editForm">
+                <input type="hidden" id="editCampaignId">
+                <div class="form-group">
+                    <label for="editName">Campaign Name</label>
+                    <input type="text" id="editName" required>
+                </div>
+                <div class="form-group">
+                    <label for="editStartDate">Start Date & Time</label>
+                    <input type="datetime-local" id="editStartDate" required>
+                </div>
+                <div class="form-group">
+                    <label for="editEndDate">End Date & Time</label>
+                    <input type="datetime-local" id="editEndDate" required>
+                </div>
+                <button type="submit" class="btn btn-save">Save Changes</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        $(document).ready(async function() {
+            try { await (window.AuthClient ? AuthClient.requireAuth() : Promise.reject(new Error('Auth not ready'))); } catch { return; }
+            const backendUrl = window.APP_CONFIG.API_BASE_URL;
+            let campaignsTable;
+
+            // --- Helper functions for formatting dates ---
+            
+            /**
+             * Formats an ISO date string for display (e.g., "2025-08-10 15:30")
+             * @param {string | null} isoString - The date string from the server.
+             * @returns {string} The formatted date string or 'Not Set'.
+             */
+            function formatDateForDisplay(isoString) {
+                if (!isoString) return 'Not Set';
+                try {
+                    const d = new Date(isoString);
+                    if (isNaN(d.getTime())) return 'Invalid Date'; // Error handling
+                    const pad = (num) => num.toString().padStart(2, '0');
+                    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+                } catch (e) {
+                    return 'Invalid Date';
+                }
+            }
+
+            /**
+             * Formats an ISO date string for the datetime-local input value.
+             * @param {string | null} isoString - The date string from the server.
+             * @returns {string} The formatted string for the input or an empty string.
+             */
+            function formatDateForInput(isoString) {
+                if (!isoString) return '';
+                try {
+                    const d = new Date(isoString);
+                    if (isNaN(d.getTime())) return ''; // Error handling
+                    // The required format is YYYY-MM-DDTHH:mm
+                    // toISOString() produces YYYY-MM-DDTHH:mm:ss.sssZ, so we slice it.
+                    // We also account for timezone offset to display the user's local time correctly.
+                    const timezoneOffset = d.getTimezoneOffset() * 60000; //offset in milliseconds
+                    const localDate = new Date(d.getTime() - timezoneOffset);
+                    return localDate.toISOString().slice(0, 16);
+                } catch (e) {
+                    return '';
+                }
+            }
+
+            function initializeDataTable() {
+                campaignsTable = $('#campaignsTable').DataTable({
+                    responsive: true,
+                    paging: false,
+                    searching: false,
+                    info: false,
+                    ordering: false,
+                    columnDefs: [
+                        { targets: [3, 4], className: 'dt-center' }
+                    ]
+                });
+            }
+
+            async function fetchCampaigns() {
+                try {
+                    const response = await AuthClient.authFetch(`${backendUrl}/admin/campaigns`);
+                    if (!response.ok) throw new Error('Failed to load campaigns. Server might be down.');
+                    const campaigns = await response.json();
+
+                    campaignsTable.clear();
+                    campaigns.forEach(c => {
+                        const startDate = formatDateForDisplay(c.startDate);
+                        const endDate = formatDateForDisplay(c.endDate);
+                        
+                        let actions = '';
+                        // Allow editing unless the campaign is fully completed and processed
+                        if (c.status !== 'completed') {
+                            actions += `<button class="btn btn-edit" data-id="${c.id}" data-start="${c.startDate || ''}" data-end="${c.endDate || ''}">Edit</button>`;
+                        }
+                        
+                        // Show "Process Winners" button only when the campaign has ended but not yet completed
+                        if (c.status === 'ended') {
+                            actions += ` <button class="btn btn-process" data-id="${c.id}">Process Winners</button>`;
+                        }
+                        
+                        if (actions === '') {
+                            actions = `<i>No actions available</i>`;
+                        }
+
+                        campaignsTable.row.add([
+                            c.name,
+                            startDate,
+                            endDate,
+                            `<span class="status status-${c.status}">${c.status}</span>`,
+                            actions
+                        ]).draw(false);
+                    });
+                } catch (error) {
+                    console.error("Fetch Error:", error);
+                    alert("Could not load campaign data. Is the server running? Check the console for more details.");
+                }
+            }
+
+            // --- Modal Logic ---
+            const modal = $('#editModal');
+            $('.close-button').on('click', () => modal.hide());
+            $(window).on('click', (event) => {
+                if ($(event.target).is(modal)) {
+                    modal.hide();
+                }
+            });
+
+            // --- Event Handlers ---
+            $('#campaignsTable tbody').on('click', '.btn-edit', function() {
+                const rowData = campaignsTable.row($(this).closest('tr')).data();
+                const id = $(this).data('id');
+                const startISO = $(this).data('start');
+                const endISO = $(this).data('end');
+
+                $('#editCampaignId').val(id);
+                $('#editName').val(rowData[0]);
+                $('#editStartDate').val(formatDateForInput(startISO));
+                $('#editEndDate').val(formatDateForInput(endISO));
+                modal.show();
+            });
+
+            $('#editForm').on('submit', async function(e) {
+                e.preventDefault();
+                const id = $('#editCampaignId').val();
+                const startDateValue = $('#editStartDate').val();
+                const endDateValue = $('#editEndDate').val();
+
+                if (new Date(endDateValue) <= new Date(startDateValue)) {
+                    alert("End date must be after the start date.");
+                    return;
+                }
+
+                const data = {
+                    name: $('#editName').val(),
+                    startDate: startDateValue,
+                    endDate: endDateValue,
+                };
+
+                try {
+                    const response = await AuthClient.authFetch(`${backendUrl}/admin/campaigns/${id}`, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(data)
+                    });
+                    if (!response.ok) {
+                        const err = await response.json();
+                        throw new Error(err.error || 'Failed to save changes.');
+                    }
+                    modal.hide();
+                    fetchCampaigns(); // Refresh the table with new data
+                    alert('Campaign updated successfully!');
+                } catch (error) {
+                    console.error("Update Error:", error);
+                    alert(error.message);
+                }
+            });
+
+            $('#campaignsTable tbody').on('click', '.btn-process', async function() {
+                const id = $(this).data('id');
+                if (!confirm(`Are you sure you want to process winners for this period? This action cannot be undone.`)) return;
+
+                const button = $(this);
+                button.prop('disabled', true).text('Processing...');
+                try {
+                    const response = await AuthClient.authFetch(`${backendUrl}/admin/campaigns/${id}/process`, {
+                        method: 'POST'
+                    });
+                    const result = await response.json();
+                    if (!response.ok) throw new Error(result.error || 'Failed to process campaign.');
+                    
+                    alert(`Processing complete! ${result.winnersDeclared} winner(s) were declared.`);
+                    fetchCampaigns(); // Refresh the table
+                } catch (error) {
+                    console.error("Process Error:", error);
+                    alert(error.message);
+                    button.prop('disabled', false).text('Process Winners'); // Re-enable button on error
+                }
+            });
+
+            // --- Initial Load ---
+            initializeDataTable();
+            fetchCampaigns();
+        });
+    </script>
+</body>
+</html>
